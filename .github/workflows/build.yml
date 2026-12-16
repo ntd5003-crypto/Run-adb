@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v5
 
       - name: Setup JDK 17
@@ -29,16 +29,23 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Extract Android Run source
-        run: unzip -o AndroidRun-GitHub-Source-minSdk24.zip -d .
+      - name: Extract KotlinFix ZIP
+        run: |
+          unzip -o AndroidRun-GitHub-Source-KotlinFix.zip -d extracted
+
+      - name: Locate Android project
+        run: |
+          find extracted -name settings.gradle.kts
+          PROJECT_DIR=$(dirname "$(find extracted -name settings.gradle.kts -print -quit)")
+          echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
 
       - name: Build APK
         run: |
-          cd AndroidRun
+          cd "$PROJECT_DIR"
           gradle assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: AndroidRun-debug
-          path: AndroidRun/app/build/outputs/apk/debug/app-debug.apk
+          name: AndroidRun-KotlinFix-APK
+          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/app-debug.apk
