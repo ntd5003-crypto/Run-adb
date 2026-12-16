@@ -30,7 +30,7 @@ jobs:
           gradle-version: '8.9'
 
       - name: Extract Android Run source
-        run: unzip -o AndroidRun-GitHub-Source.zip -d .
+        run: unzip -o AndroidRun-GitHub-Source-minSdk24.zip -d .
 
       - name: Build APK
         run: |
