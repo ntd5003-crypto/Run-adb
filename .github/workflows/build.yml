@@ -4,7 +4,8 @@ name: Build Android Run APK
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches:
+      - main
 
 permissions:
   contents: read
@@ -24,35 +25,40 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Extract AndroidRun source
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Extract Android Run source
         shell: bash
         run: |
           set -euo pipefail
 
-          ZIP_FILE="AndroidRun-Fixed.zip"
+          ZIP_FILE="AndroidRun-GitHub-Source-Fixed.zip"
 
           if [ ! -f "$ZIP_FILE" ]; then
-            echo "ERROR: Không tìm thấy $ZIP_FILE trong thư mục gốc."
-            ls -la
+            echo "Không tìm thấy $ZIP_FILE ở thư mục gốc repository"
             exit 1
           fi
 
+          unzip -t "$ZIP_FILE"
           mkdir -p extracted
-          unzip -oq "$ZIP_FILE" -d extracted
+          unzip -q "$ZIP_FILE" -d extracted
 
-          PROJECT_FILE=$(find extracted -name settings.gradle.kts -o -name settings.gradle | head -n 1)
+          PROJECT_DIR="$(find extracted -type f -name settings.gradle.kts -printf '%h\n' | head -n 1)"
 
-          if [ -z "$PROJECT_FILE" ]; then
-            echo "ERROR: Không tìm thấy Gradle project."
-            find extracted -maxdepth 4 -type f | head -n 100
+          if [ -z "$PROJECT_DIR" ]; then
+            echo "Không tìm thấy settings.gradle.kts"
+            find extracted -maxdepth 4 -type f
             exit 1
           fi
 
-          PROJECT_DIR=$(dirname "$PROJECT_FILE")
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          echo "Android project: $PROJECT_DIR"
 
-          echo "Found project: $PROJECT_DIR"
-          test -f "$PROJECT_DIR/app/build.gradle.kts" -o -f "$PROJECT_DIR/app/build.gradle"
+          test -f "$PROJECT_DIR/app/src/main/aidl/vn/androidrun/IUserService.aidl"
+          test -f "$PROJECT_DIR/app/build.gradle.kts"
 
       - name: Build Debug APK
         run: |
@@ -62,6 +68,6 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: AndroidRun-Fixed-APK
+          name: Android-Run-Debug-APK
           path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
